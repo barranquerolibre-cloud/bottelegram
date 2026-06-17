@@ -1,0 +1,21 @@
+{
+  "name": "bot-derecho-comercial",
+  "version": "1.0.0",
+  "description": "Bot de Telegram sobre Derecho Comercial Colombiano",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "keywords": [],
+  "author": "Willintong herrera arroyave",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^5.1.0",
+    "node-telegram-bot-api": "^1.1.0"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}
