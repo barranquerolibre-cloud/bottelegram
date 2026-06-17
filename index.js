@@ -1,14 +1,14 @@
 import "dotenv/config";
 import TelegramBot from "node-telegram-bot-api";
+import express from "express";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import express from "express";
 
 /* =====================================================
    LEXCOM ASISTENTE — Bot de Telegram
    Tema: Derecho Comercial Colombiano
-   Autor: Juan José Gómez Herrera
+   Proyecto académico
    ===================================================== */
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -20,6 +20,47 @@ if (!BOT_TOKEN) {
   process.exit(1);
 }
 
+/* =====================================================
+   INFORMACIÓN DEL CREADOR / AUTOR DEL BOT
+   ===================================================== */
+
+const CREATOR_INFO = {
+  nombre: "Willington Herrera Arroyave",
+  cedula: "98658912",
+  direccion: "Calle 55 Sur # 33 - 33, La Estrella, Antioquia",
+  materia: "Especialización en Inteligencia Artificial en Derecho",
+  universidad: "Universidad de Envigado",
+  proyecto: "Bot académico de Telegram para consultas informativas sobre Derecho Comercial Colombiano",
+};
+
+function formatCreatorInfo() {
+  return `👨‍💻 Información del creador del bot
+
+Nombre:
+${CREATOR_INFO.nombre}
+
+Cédula:
+${CREATOR_INFO.cedula}
+
+Dirección:
+${CREATOR_INFO.direccion}
+
+Materia de desarrollo:
+${CREATOR_INFO.materia}
+
+Universidad:
+${CREATOR_INFO.universidad}
+
+Proyecto:
+${CREATOR_INFO.proyecto}
+
+📌 Este bot fue desarrollado como herramienta académica para demostrar el uso de inteligencia artificial y automatización conversacional aplicada al campo del Derecho Comercial.`;
+}
+
+/* =====================================================
+   CONFIGURACIÓN DEL BOT
+   ===================================================== */
+
 const bot = new TelegramBot(BOT_TOKEN, {
   polling: {
     interval: 300,
@@ -28,6 +69,33 @@ const bot = new TelegramBot(BOT_TOKEN, {
       timeout: 10,
     },
   },
+});
+
+/* =====================================================
+   SERVIDOR EXPRESS PARA RENDER
+   ===================================================== */
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.get("/", (req, res) => {
+  res.status(200).send(`${APP_NAME} activo ✅`);
+});
+
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    status: "ok",
+    bot: APP_NAME,
+    topic: "Derecho Comercial Colombiano",
+    creator: CREATOR_INFO.nombre,
+    university: CREATOR_INFO.universidad,
+    uptime: process.uptime(),
+    date: new Date().toISOString(),
+  });
+});
+
+app.listen(PORT, () => {
+  console.log(`🌐 Servidor HTTP activo en puerto ${PORT}`);
 });
 
 /* =====================================================
@@ -119,14 +187,6 @@ function checkRateLimit(userId) {
   return current.count <= maxMessages;
 }
 
-function formatCurrency(value) {
-  return new Intl.NumberFormat("es-CO", {
-    style: "currency",
-    currency: "COP",
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
 function buildMainKeyboard() {
   return {
     reply_markup: {
@@ -140,7 +200,10 @@ function buildMainKeyboard() {
           { text: "⚖️ Caso práctico", callback_data: "menu:case" },
         ],
         [
+          { text: "👨‍💻 Creador", callback_data: "menu:creator" },
           { text: "🔎 Fuentes", callback_data: "menu:sources" },
+        ],
+        [
           { text: "ℹ️ Ayuda", callback_data: "menu:help" },
         ],
       ],
@@ -670,6 +733,22 @@ function detectCaseRequest(text) {
   );
 }
 
+function detectCreatorRequest(text) {
+  const clean = normalizeText(text);
+
+  return (
+    clean.includes("creador") ||
+    clean.includes("autor") ||
+    clean.includes("desarrollador") ||
+    clean.includes("quien hizo") ||
+    clean.includes("quien creo") ||
+    clean.includes("datos del creador") ||
+    clean.includes("informacion del creador") ||
+    clean.includes("willington") ||
+    clean.includes("universidad de envigado")
+  );
+}
+
 /* =====================================================
    FORMATEADORES
    ===================================================== */
@@ -728,6 +807,7 @@ Puedes escribirme preguntas normales como:
 • ¿Qué son los títulos valores?
 • ¿Qué obligaciones tiene un comerciante?
 • Dame un ejemplo de competencia desleal.
+• ¿Quién es el creador del bot?
 
 Comandos disponibles:
 /start - Iniciar el bot
@@ -736,6 +816,7 @@ Comandos disponibles:
 /quiz - Practicar con preguntas
 /caso - Ver cómo plantear un caso práctico
 /fuentes - Ver fuentes recomendadas
+/creador - Ver información del creador
 /disclaimer - Ver aviso legal
 
 ${SHORT_DISCLAIMER}`;
@@ -800,6 +881,9 @@ Puedo ayudarte con:
 • Cámaras de comercio.
 • Obligaciones mercantiles.
 
+También puedes consultar la información del creador con:
+/creador
+
 ${SHORT_DISCLAIMER}`,
     buildMainKeyboard()
   );
@@ -828,6 +912,16 @@ bot.onText(/^\/fuentes$/, async (msg) => {
 bot.onText(/^\/caso$/, async (msg) => {
   stats.totalMessages += 1;
   await bot.sendMessage(msg.chat.id, formatCaseGuide(), buildMainKeyboard());
+});
+
+bot.onText(/^\/creador$/, async (msg) => {
+  stats.totalMessages += 1;
+  await bot.sendMessage(msg.chat.id, formatCreatorInfo(), buildMainKeyboard());
+});
+
+bot.onText(/^\/autor$/, async (msg) => {
+  stats.totalMessages += 1;
+  await bot.sendMessage(msg.chat.id, formatCreatorInfo(), buildMainKeyboard());
 });
 
 bot.onText(/^\/disclaimer$/, async (msg) => {
@@ -1026,6 +1120,12 @@ Selecciona una opción o escribe tu pregunta directamente.`,
       return;
     }
 
+    if (data === "menu:creator") {
+      await bot.answerCallbackQuery(query.id);
+      await bot.sendMessage(chatId, formatCreatorInfo(), buildMainKeyboard());
+      return;
+    }
+
     if (data === "quiz:start") {
       await bot.answerCallbackQuery(query.id);
       await startQuiz(chatId);
@@ -1083,10 +1183,20 @@ bot.on("message", async (msg) => {
       return;
     }
 
+    if (detectCreatorRequest(text)) {
+      stats.totalQuestions += 1;
+      logQuestion(msg, "creador");
+      await bot.sendMessage(chatId, formatCreatorInfo(), buildMainKeyboard());
+      return;
+    }
+
     if (detectGreeting(text)) {
       await bot.sendMessage(
         chatId,
-        `👋 Hola. Soy ${APP_NAME}. Puedes preguntarme sobre Derecho Comercial Colombiano o usar /temas para ver las categorías.`,
+        `👋 Hola. Soy ${APP_NAME}. Puedes preguntarme sobre Derecho Comercial Colombiano o usar /temas para ver las categorías.
+
+También puedes preguntarme:
+¿Quién es el creador del bot?`,
         buildMainKeyboard()
       );
       return;
@@ -1139,6 +1249,7 @@ Puedes intentar con palabras clave como:
 • establecimiento de comercio
 • cámara de comercio
 • competencia desleal
+• creador del bot
 
 También puedes tocar “Ver temas”.`,
       buildMainKeyboard()
@@ -1166,6 +1277,7 @@ async function setupBotCommands() {
     { command: "quiz", description: "Practicar con preguntas" },
     { command: "caso", description: "Aprender a plantear un caso práctico" },
     { command: "fuentes", description: "Ver fuentes recomendadas" },
+    { command: "creador", description: "Ver información del creador" },
     { command: "ayuda", description: "Ver cómo usar el bot" },
     { command: "disclaimer", description: "Ver aviso legal" },
   ]);
@@ -1213,6 +1325,8 @@ async function bootstrap() {
     console.log("=====================================");
     console.log(`✅ ${APP_NAME} activo`);
     console.log("📚 Tema: Derecho Comercial Colombiano");
+    console.log(`👨‍💻 Creador: ${CREATOR_INFO.nombre}`);
+    console.log(`🎓 Universidad: ${CREATOR_INFO.universidad}`);
     console.log("🤖 Bot conectado con Telegram");
     console.log(`🕒 Inicio: ${new Date().toLocaleString("es-CO")}`);
     console.log("=====================================");
@@ -1221,26 +1335,5 @@ async function bootstrap() {
     console.error("Error iniciando el bot:", error);
   }
 }
-
-const app = express();
-const PORT = process.env.PORT || 3000;
-
-app.get("/", (req, res) => {
-  res.status(200).send("LexCom Asistente activo ✅");
-});
-
-app.get("/health", (req, res) => {
-  res.status(200).json({
-    status: "ok",
-    bot: "LexCom Asistente",
-    uptime: process.uptime(),
-    date: new Date().toISOString(),
-  });
-});
-
-app.listen(PORT, () => {
-  console.log(`🌐 Servidor HTTP activo en puerto ${PORT}`);
-});
-
 
 bootstrap();
